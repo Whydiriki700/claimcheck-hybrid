@@ -146,6 +146,7 @@ async function check() {
     gated = applyGate(parseModelJson(raw1), evidence);
     note = 'Settled by the first pass and the evidence gate.';
   } catch (err) {
+    console.warn('Pass 1 (hybrid) could not run:', err && err.message ? err.message : err);
     gated = null;
   }
 
@@ -179,6 +180,7 @@ async function check() {
         }
       }
     } catch (err) {
+      console.warn('Pass 2 (cloud) could not run:', err && err.message ? err.message : err);
       if (gated === null) {
         status.textContent = `The check failed to run: ${err && err.message ? err.message : err}`;
         btn.disabled = false;
@@ -209,9 +211,30 @@ async function check() {
   btn.disabled = false;
 }
 
+// Report what this browser exposes about on-device model capability.
+// This is a capability statement only: the Firebase SDK decides per call
+// whether Pass 1 runs on-device or falls back to the cloud, and the app
+// never claims a substrate the SDK did not confirm.
+async function showNanoState() {
+  const el = $('nano-state');
+  if (!el) return;
+  try {
+    if ('LanguageModel' in self && self.LanguageModel && typeof self.LanguageModel.availability === 'function') {
+      const state = await self.LanguageModel.availability();
+      el.textContent = `On-device model (Gemini Nano) in this browser: ${state}. Pass 1 prefers it whenever it is usable; otherwise the SDK falls back to the cloud.`;
+    } else {
+      el.textContent =
+        'This browser does not expose an on-device model API, so Pass 1 runs through the SDK cloud fallback here. In Chrome with Gemini Nano, Pass 1 can run on-device.';
+    }
+  } catch {
+    el.textContent = '';
+  }
+}
+
 function init() {
   state.configured = isConfigured() && initFirebase();
   $('config-warning').hidden = state.configured;
+  showNanoState();
   $('check-btn').addEventListener('click', check);
   document.querySelectorAll('[data-sample]').forEach((btn) => {
     btn.addEventListener('click', () => {
