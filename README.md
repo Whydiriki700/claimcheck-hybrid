@@ -2,6 +2,9 @@
 
 **A claim only passes when its proof can be quoted.**
 
+**Live demo:** https://whydiriki700.github.io/claimcheck-hybrid/ (open it in
+Chrome and try the three sample claims, or paste your own claim and evidence)
+
 ClaimCheck Hybrid is a fail-closed claim checker for the #BuildHybridAI 2026
 hackathon. Paste any claim (a headline, a product promise, a freelancer's
 report, an AI agent's "done" message) together with the evidence it is
