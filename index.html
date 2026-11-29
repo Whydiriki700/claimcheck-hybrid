@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ClaimCheck Hybrid: claims only pass when the proof can be quoted</title>
+    <meta
+      name="description"
+      content="A fail-closed claim checker powered by Firebase AI Logic. Gemini Nano checks on-device first, the cloud double-checks, and a deterministic evidence gate refuses any claim whose proof cannot be quoted."
+    />
+    <script type="module" crossorigin src="/claimcheck-hybrid/assets/index-C8eIZrm7.js"></script>
+    <link rel="stylesheet" crossorigin href="/claimcheck-hybrid/assets/index-BbJh5bLA.css">
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark">CC</span>
+        <div>
+          <h1>ClaimCheck Hybrid</h1>
+          <p class="tagline">A claim only passes when its proof can be quoted.</p>
+        </div>
+      </div>
+      <span class="arch-badge">Firebase AI Logic &middot; on-device first, cloud second, gate always</span>
+    </header>
+
+    <main>
+      <section class="panel input-panel">
+        <div id="config-warning" class="config-warning" hidden>
+          Demo mode: Firebase AI Logic is not configured in this build. Add your Firebase
+          web config in a local <code>.env</code> file (see <code>.env.example</code>) and reload
+          to run live checks. The evidence gate and the interface below are fully wired.
+        </div>
+
+        <label for="claim">The claim</label>
+        <textarea id="claim" rows="3" placeholder="Paste the claim you want checked: a headline, a product promise, an agent's 'done' report..."></textarea>
+
+        <label for="evidence">The evidence</label>
+        <textarea id="evidence" rows="6" placeholder="Paste the source text the claim must be proven from: release notes, a log, an article, a report..."></textarea>
+
+        <div class="actions">
+          <button id="check-btn" class="primary">Check this claim</button>
+          <div class="samples">
+            <span>Try a sample:</span>
+            <button data-sample="supported" class="ghost">Supported claim</button>
+            <button data-sample="fabricated" class="ghost">Agent cried 'done'</button>
+            <button data-sample="mixed" class="ghost">Half-true claim</button>
+          </div>
+        </div>
+        <p id="status" class="status" role="status"></p>
+        <p id="nano-state" class="nano-state"></p>
+      </section>
+
+      <section id="result" class="panel result-panel" hidden></section>
+
+      <section class="panel how">
+        <h2>How it works</h2>
+        <ol>
+          <li><strong>Split.</strong> Firebase AI Logic (mode: prefer on-device) breaks the claim into atomic sub-claims. In Chrome, Gemini Nano can do this on your machine; the SDK falls back to the cloud when the device cannot.</li>
+          <li><strong>Quote or it didn't happen.</strong> Every verdict must carry an exact quote from your evidence. A deterministic gate in this app re-checks each quote against the evidence text, character for character.</li>
+          <li><strong>Fail closed.</strong> A quote that cannot be found, a sub-claim left open, an unparseable answer: the claim does not pass. Silence is never read as success.</li>
+          <li><strong>Second look.</strong> If the first pass leaves sub-claims open, a cloud-only model takes an independent pass, and the same gate re-verifies it.</li>
+          <li><strong>Ledger.</strong> Every check is written to the ledger below, passes and failures alike. Nothing is quietly dropped.</li>
+        </ol>
+      </section>
+
+      <section class="panel ledger">
+        <div class="ledger-head">
+          <h2>Check ledger</h2>
+          <button id="clear-ledger" class="ghost">Clear</button>
+        </div>
+        <ul id="ledger-list"></ul>
+      </section>
+    </main>
+
+    <footer>
+      Built for #BuildHybridAI 2026. All AI inference runs through Firebase AI Logic.
+      The checking pattern (claims must carry quotable proof, the verifier fails closed,
+      every outcome is ledgered) is the author's ProofGate pattern, implemented fresh for this app.
+    </footer>
+
+  </body>
+</html>
