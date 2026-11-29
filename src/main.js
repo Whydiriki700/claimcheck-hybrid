@@ -137,36 +137,55 @@ async function check() {
   let gated = null;
   let note = '';
 
+  // Pass 1: device-preferred hybrid. If this pass cannot run at all, the
+  // cloud pass still gets its independent look; only when both passes fail
+  // does the check itself fail.
   try {
     const raw1 = await runHybridPass(claim, evidence);
     passes.push('Pass 1: device-preferred hybrid');
     gated = applyGate(parseModelJson(raw1), evidence);
     note = 'Settled by the first pass and the evidence gate.';
+  } catch (err) {
+    gated = null;
+  }
 
-    const needsCloud =
-      gated.overall === 'UNVERIFIED' &&
-      (gated.subclaims.length === 0 || gated.subclaims.some((s) => !s.quoteVerified || s.proposed === 'insufficient'));
+  const needsCloud =
+    gated === null ||
+    (gated.overall === 'UNVERIFIED' &&
+      (gated.subclaims.length === 0 || gated.subclaims.some((s) => !s.quoteVerified || s.proposed === 'insufficient')));
 
-    if (needsCloud) {
-      status.textContent = 'Pass 2: the first pass left sub-claims open. Asking the cloud model for an independent look...';
+  if (needsCloud) {
+    status.textContent =
+      gated === null
+        ? 'Pass 1 could not run. Going straight to the cloud pass...'
+        : 'Pass 2: the first pass left sub-claims open. Asking the cloud model for an independent look...';
+    try {
       const raw2 = await runCloudPass(claim, evidence);
       passes.push('Pass 2: cloud only');
       const gated2 = applyGate(parseModelJson(raw2), evidence);
-      // The cloud pass can only replace the result when it settles strictly
-      // more sub-claims through the same fail-closed gate.
-      const settled1 = gated.subclaims.filter((s) => s.verdict !== 'unverified').length;
-      const settled2 = gated2.subclaims.filter((s) => s.verdict !== 'unverified').length;
-      if (gated2.overall !== 'UNVERIFIED' || settled2 > settled1) {
+      if (gated === null) {
         gated = gated2;
-        note = 'The cloud pass settled what the first pass could not; the same evidence gate re-verified every quote.';
+        note = 'The first pass could not run, so the cloud pass decided; the same evidence gate verified every quote.';
       } else {
-        note = 'Both passes ran. The gate still cannot verify the proof, so the claim does not pass.';
+        // The cloud pass can only replace the result when it settles strictly
+        // more sub-claims through the same fail-closed gate.
+        const settled1 = gated.subclaims.filter((s) => s.verdict !== 'unverified').length;
+        const settled2 = gated2.subclaims.filter((s) => s.verdict !== 'unverified').length;
+        if (gated2.overall !== 'UNVERIFIED' || settled2 > settled1) {
+          gated = gated2;
+          note = 'The cloud pass settled what the first pass could not; the same evidence gate re-verified every quote.';
+        } else {
+          note = 'Both passes ran. The gate still cannot verify the proof, so the claim does not pass.';
+        }
       }
+    } catch (err) {
+      if (gated === null) {
+        status.textContent = `The check failed to run: ${err && err.message ? err.message : err}`;
+        btn.disabled = false;
+        return;
+      }
+      note = 'The cloud pass could not run; the verdict rests on the first pass and the gate.';
     }
-  } catch (err) {
-    status.textContent = `The check failed to run: ${err && err.message ? err.message : err}`;
-    btn.disabled = false;
-    return;
   }
 
   const entry = {

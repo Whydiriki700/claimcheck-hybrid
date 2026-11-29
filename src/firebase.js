@@ -13,13 +13,13 @@
 //                A second, independent look for claims the first pass could
 //                not settle. Cloud only, always.
 //
-// App Check is initialized when a reCAPTCHA v3 site key is configured; a
-// debug provider is used for local development when a debug token is
-// supplied through the (git-ignored) .env file.
+// App Check is initialized when a Fraud Defense (reCAPTCHA Enterprise)
+// site key is configured; a debug provider is used for local development
+// when a debug token is supplied through the (git-ignored) .env file.
 
 import { initializeApp } from 'firebase/app';
 import { getAI, getGenerativeModel, InferenceMode } from 'firebase/ai';
-import { initializeAppCheck, ReCaptchaV3Provider, CustomProvider } from 'firebase/app-check';
+import { initializeAppCheck, ReCaptchaEnterpriseProvider, CustomProvider } from 'firebase/app-check';
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -58,7 +58,7 @@ export function initFirebase() {
       });
     } else if (siteKey) {
       initializeAppCheck(app, {
-        provider: new ReCaptchaV3Provider(siteKey),
+        provider: new ReCaptchaEnterpriseProvider(siteKey),
         isTokenAutoRefreshEnabled: true,
       });
     }
@@ -67,9 +67,16 @@ export function initFirebase() {
   }
 
   const ai = getAI(app);
-  hybridModel = getGenerativeModel(ai, { mode: InferenceMode.PREFER_ON_DEVICE });
+  // Hybrid mode names its cloud fallback through inCloudParams (the SDK's
+  // built-in default is still the retired gemini-2.5-flash-lite, which the
+  // backend refuses for new projects; gemini-3.5-flash-lite is its named
+  // successor). The cloud-only pass uses the full current model.
+  hybridModel = getGenerativeModel(ai, {
+    mode: InferenceMode.PREFER_ON_DEVICE,
+    inCloudParams: { model: 'gemini-3.5-flash-lite' },
+  });
   cloudModel = getGenerativeModel(ai, {
-    model: 'gemini-2.5-flash',
+    model: 'gemini-3.5-flash',
     mode: InferenceMode.ONLY_IN_CLOUD,
   });
   return true;

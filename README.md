@@ -24,7 +24,7 @@ model instances, two jobs:
 | Pass 1 | `InferenceMode.PREFER_ON_DEVICE` | First check. In Chrome the SDK runs **Gemini Nano on-device** when the device supports it (your text may never leave the machine) and falls back to the cloud automatically when it does not. |
 | Pass 2 | `InferenceMode.ONLY_IN_CLOUD` with a cloud Gemini model | Independent second look, only for sub-claims the first pass left open. |
 
-App Check is initialized when a reCAPTCHA v3 site key is configured
+App Check is initialized with the Fraud Defense (reCAPTCHA Enterprise) provider when its site key is configured
 (`VITE_APPCHECK_SITE_KEY`); for local development a debug token can be
 supplied through the git-ignored `.env` (never commit a debug token).
 
@@ -55,7 +55,7 @@ npm run build          # production build in dist/
 
 Firebase setup: create a project in the Firebase Console, add a Web app,
 enable **AI Logic** (Gemini API) for the project, register the app in
-**App Check** with reCAPTCHA v3, and copy the values into `.env`.
+**App Check** with Fraud Defense (reCAPTCHA Enterprise), and copy the values into `.env`.
 
 ## Project layout
 
